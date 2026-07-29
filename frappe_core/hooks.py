@@ -254,10 +254,6 @@ override_doctype_class = {
     "File": "frappe_core.frappe_core.doctype.file.file._File"
 }
 
-override_whitelisted_methods = {
-    "crm.api.doc.upsert": "frappe_core.doc.upsert"
-}
-
 fixtures = [
     {"dt": "Custom Field", "filters": [["module", "in", ["Frappe Core"]]]}
 ]
