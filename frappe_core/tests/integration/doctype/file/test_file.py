@@ -35,8 +35,9 @@ class TestFileIntegration(IntegrationTestCase):
 
     def test_real_file_presigned_url(self):
         url = self.test_file.presigned_url
-        self.assertTrue(url.startswith(frappe.utils.get_url()))
-        self.assertIn("/api/method/frappe_core.file", url)
+        self.assertTrue(url.startswith("/api/method/frappe_core.file"))
+        self.assertFalse(url.startswith("http://"))
+        self.assertFalse(url.startswith("https://"))
         self.assertNotIn(".download", url)
         self.assertIn(f"file_name={self.test_file.file_name}", url)
         self.assertIn("token=", url)
