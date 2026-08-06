@@ -1,6 +1,6 @@
 # Frappe Core Document Upsert Usage Guide
 
-The [`frappe_core.doc.upsert`](../frappe_core/doc.py:4) API endpoint provides an atomic mechanism to create or update documents in Frappe based on filter criteria, featuring built-in MariaDB deadlock retry logic.
+The [`frappe_core.doc.upsert`](../frappe_core/doc.py:4) API endpoint provides an atomic mechanism to create or update documents in Frappe based on filter criteria passed via URL query parameters, featuring built-in MariaDB deadlock retry logic.
 
 ---
 
@@ -14,53 +14,65 @@ The [`frappe_core.doc.upsert`](../frappe_core/doc.py:4) API endpoint provides an
 
 ## Parameters
 
-| Parameter | Type | Required | Description |
+| Parameter | Type | Location | Description |
 | :--- | :--- | :--- | :--- |
-| `filters` | `List[List[str]]` or `str` | Yes | List of list filter conditions e.g. `[["DocType", "field", "=", "value"]]`. Can be passed in body or URL query parameter. |
-| `**kwargs` | `Dict[str, Any]` | No | Additional field names and values to assign or update on the document. |
+| `filters` | `List[List[str]]` or `str` | URL Query Parameter | Filter conditions passed as URL-encoded JSON string, e.g. `filters=[["DocType", "field", "=", "value"]]`. |
+| `**kwargs` | `Dict[str, Any]` | Body Data | Key-value pairs of document fields to assign or update. |
 
 ---
 
 ## Usage Examples (`curl`)
 
-### 1. Create a New Document or Update Existing (`POST` JSON Body)
+In all examples, `filters` is passed strictly in the **URL query parameter** (URL-encoded JSON list of lists), while payload field attributes are provided in the POST JSON body payload (`-d`).
 
-If no `ToDo` document exists matching `description = "Sync Lead Data"`, a new record is created with `status = "Open"` and `priority = "High"`. If a match is found, the existing document is updated.
+### 1. Upserting a `ToDo` Record
 
-```bash
-curl -X POST "https://your-site.com/api/method/frappe_core.doc.upsert" \
-  -H "Authorization: token api_key:api_secret" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "filters": [["ToDo", "description", "=", "Sync Lead Data"]],
-    "status": "Open",
-    "priority": "High"
-  }'
-```
-
-### 2. Update Status of Existing Document (`POST` JSON Body)
-
-```bash
-curl -X POST "https://your-site.com/api/method/frappe_core.doc.upsert" \
-  -H "Authorization: token api_key:api_secret" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "filters": [["ToDo", "description", "=", "Sync Lead Data"]],
-    "status": "Closed"
-  }'
-```
-
-### 3. Filters Passed via URL Query Parameter
-
-When `filters` is passed in URL query arguments (URL-encoded string), additional fields can still be provided in the JSON body payload:
+Passes `filters` in query parameter `filters=[["ToDo","description","=","Sync Lead Data"]]`:
 
 ```bash
 curl -X POST "https://your-site.com/api/method/frappe_core.doc.upsert?filters=%5B%5B%22ToDo%22%2C%22description%22%2C%22%3D%22%2C%22Sync%20Lead%20Data%22%5D%5D" \
   -H "Authorization: token api_key:api_secret" \
   -H "Content-Type: application/json" \
   -d '{
-    "status": "Closed",
-    "priority": "Low"
+    "status": "Open",
+    "priority": "High"
+  }'
+```
+
+### 2. Upserting a `History` Record
+
+Passes `filters` in query parameter `filters=[["History","url","=","https://example.com/page-1"],["History","reference_name","=","CRM-LEAD-2026-0001"]]`:
+
+```bash
+curl -X POST "https://your-site.com/api/method/frappe_core.doc.upsert?filters=%5B%5B%22History%22%2C%22url%22%2C%22%3D%22%2C%22https%3A%2F%2Fexample.com%2Fpage-1%22%5D%2C%5B%22History%22%2C%22reference_name%22%2C%22%3D%22%2C%22CRM-LEAD-2026-0001%22%5D%5D" \
+  -H "Authorization: token api_key:api_secret" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/page-1",
+    "reference_doctype": "CRM Lead",
+    "reference_name": "CRM-LEAD-2026-0001",
+    "markdown": "# Page Visit Summary\nVisited contact page and viewed pricing.",
+    "html": "<h1>Page Visit Summary</h1><p>Visited contact page and viewed pricing.</p>"
+  }'
+```
+
+### 3. Upserting a `History Group` Record
+
+Passes `filters` in query parameter `filters=[["History Group","url","=","https://example.com/pricing"],["History Group","reference_name","=","CRM-LEAD-2026-0001"]]`:
+
+```bash
+curl -X POST "https://your-site.com/api/method/frappe_core.doc.upsert?filters=%5B%5B%22History%20Group%22%2C%22url%22%2C%22%3D%22%2C%22https%3A%2F%2Fexample.com%2Fpricing%22%5D%2C%5B%22History%20Group%22%2C%22reference_name%22%2C%22%3D%22%2C%22CRM-LEAD-2026-0001%22%5D%5D" \
+  -H "Authorization: token api_key:api_secret" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/pricing",
+    "reference_doctype": "CRM Lead",
+    "reference_name": "CRM-LEAD-2026-0001",
+    "history": [
+      {
+        "history": "HIST-2026-00001"
+      }
+    ]
   }'
 ```
 

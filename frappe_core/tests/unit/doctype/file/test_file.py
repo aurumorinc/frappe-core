@@ -30,13 +30,14 @@ class TestFile(IntegrationTestCase):
 
     def test_generate_presigned_url(self):
         url = self.test_file.presigned_url
-        self.assertTrue(url.startswith(frappe.utils.get_url()))
-        self.assertIn("/api/method/frappe_core.file", url)
+        self.assertTrue(url.startswith("/api/method/frappe_core.file"))
+        self.assertFalse(url.startswith("http://"))
+        self.assertFalse(url.startswith("https://"))
         self.assertNotIn(".download", url)
         self.assertIn(f"file_name={self.test_file.file_name}", url)
         self.assertIn("token=", url)
         
-    def test_public_file_bypass(self):
+    def test_public_file_presigned_url(self):
         public_file = frappe.get_doc({
             "doctype": "File",
             "file_name": "_test_public_presigned.txt",
@@ -47,5 +48,31 @@ class TestFile(IntegrationTestCase):
         self.test_files.append(public_file.name)
         
         url = public_file.presigned_url
-        self.assertEqual(url, frappe.utils.get_url(public_file.file_url))
-        self.assertNotIn("token=", url)
+        self.assertTrue(url.startswith("/api/method/frappe_core.file"))
+        self.assertFalse(url.startswith("http://"))
+        self.assertFalse(url.startswith("https://"))
+        self.assertIn(f"file_name={public_file.file_name}", url)
+        self.assertIn("token=", url)
+
+    def test_public_file_permission_logged_in_user(self):
+        public_file = frappe.get_doc({
+            "doctype": "File",
+            "file_name": "_test_public_perm_user.txt",
+            "content": b"public content",
+            "is_private": 0
+        }).insert()
+        self.test_files.append(public_file.name)
+
+        self.assertTrue(public_file.has_permission("read", user="Administrator"))
+
+    def test_public_file_permission_guest_user(self):
+        public_file = frappe.get_doc({
+            "doctype": "File",
+            "file_name": "_test_public_perm_guest.txt",
+            "content": b"public content",
+            "is_private": 0
+        }).insert()
+        self.test_files.append(public_file.name)
+
+        self.assertFalse(public_file.has_permission("read", user="Guest"))
+

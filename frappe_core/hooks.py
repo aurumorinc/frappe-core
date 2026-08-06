@@ -250,6 +250,14 @@ after_install = "frappe_core.install.after_install"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+doctype_js = {
+    "File": "public/js/file.js"
+}
+
+has_permission = {
+    "File": "frappe_core.frappe_core.doctype.file.file.has_permission"
+}
+
 override_doctype_class = {
     "File": "frappe_core.frappe_core.doctype.file.file._File"
 }
