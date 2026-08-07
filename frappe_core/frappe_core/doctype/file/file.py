@@ -1,10 +1,73 @@
+import io
+import os
 import time
 import jwt
+from PIL import Image
 import frappe
 from frappe.core.doctype.file.file import File
 
 
 class _File(File):
+	def before_insert(self):
+		self.convert_image_to_webp()
+		super().before_insert()
+
+	def validate(self):
+		self.convert_image_to_webp()
+		super().validate()
+
+	def convert_image_to_webp(self):
+		content = None
+		if hasattr(self, "content") and self.content:
+			content = self.content if isinstance(self.content, bytes) else self.content.encode("utf-8")
+		elif self.file_url:
+			try:
+				content = self.get_content()
+			except Exception:
+				content = None
+
+		if not content:
+			return
+
+		try:
+			image = Image.open(io.BytesIO(content))
+			image.load()
+		except Exception:
+			# Not a valid image file, leave unchanged
+			return
+
+		if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+			image = image.convert("RGBA")
+		else:
+			image = image.convert("RGB")
+
+		output = io.BytesIO()
+		image.save(output, format="WEBP")
+		webp_content = output.getvalue()
+
+		if self.file_name:
+			base_name, ext = os.path.splitext(self.file_name)
+			if ext.lower() != ".webp":
+				self.file_name = f"{base_name}.webp"
+
+		if self.file_url:
+			base_url, ext = os.path.splitext(self.file_url)
+			if ext.lower() != ".webp":
+				self.file_url = f"{base_url}.webp"
+
+		self.content = webp_content
+		self._content = webp_content
+		self.file_size = len(webp_content)
+
+		try:
+			full_path = self.get_full_path()
+			if full_path and not os.path.exists(full_path):
+				os.makedirs(os.path.dirname(full_path), exist_ok=True)
+				with open(full_path, "wb") as f:
+					f.write(webp_content)
+		except Exception:
+			pass
+
 	def get_presigned_url(self, expires_in=3600) -> str:
 		"""
 		Generate a presigned URL for downloading a file securely.
