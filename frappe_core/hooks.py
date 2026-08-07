@@ -262,6 +262,10 @@ override_doctype_class = {
     "File": "frappe_core.frappe_core.doctype.file.file._File"
 }
 
+controller_events = {
+    "frappe_core.frappe_core.doctype.file.file.convert_image_to_webp": {}
+}
+
 fixtures = [
     {"dt": "Custom Field", "filters": [["module", "in", ["Frappe Core"]]]}
 ]
