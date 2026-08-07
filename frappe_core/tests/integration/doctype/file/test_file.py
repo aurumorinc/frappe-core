@@ -1,4 +1,6 @@
+import io
 import os
+from PIL import Image
 import frappe
 from frappe.tests import IntegrationTestCase
 
@@ -41,3 +43,9 @@ class TestFileIntegration(IntegrationTestCase):
         self.assertNotIn(".download", url)
         self.assertIn(f"file_name={self.test_file.file_name}", url)
         self.assertIn("token=", url)
+
+    def test_real_image_converted_to_webp(self):
+        self.assertTrue(self.test_file.file_name.endswith(".webp"))
+        output_img = Image.open(io.BytesIO(self.test_file.get_content()))
+        self.assertEqual(output_img.format, "WEBP")
+
